@@ -1,41 +1,46 @@
 const userModel = require("../model/user.model");
 const jwt = require("jsonwebtoken");
+const emailService = require("../services/email.services");
 
 
-async function userRegisterController (){
+async function userRegisterController(req, res) {
 
-    const {email, name, password,} = req.body
+    const { email, name, password } = req.body;
 
-    const isExists = await userModel.findOne({
-        email: email
-    })
+    const isExists = await userModel.findOne({ email });
 
-    if(isExists){
+    if (isExists) {
         return res.status(422).json({
             message: "User already exists with email",
             status: "failed"
-        })
+        });
     }
 
     const user = await userModel.create({
-        email, password, name
-
+        email,
+        password,
+        name
     });
 
-    const token = jwt.verify({userId: user.id}, process.env.JWT_SECRET,{ expiresIn: "3d"})
+    const token = jwt.sign(
+        { userId: user._id },
+        process.env.JWT_SECRET,
+        { expiresIn: "3d" }
+    );
 
-    res.cookie = ("token", token)
+    res.cookie("token", token);
 
     res.status(201).json({
-       user: {
+        user: {
             _id: user._id,
             email: user.email,
             name: user.name
         },
         token
-    })
+    });
 
-};
+    await emailService.sendRegistrationEmail(user.email, user.name);
+}
 
 
       
